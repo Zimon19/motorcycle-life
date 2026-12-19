@@ -34,7 +34,7 @@ p{min-height:50px;margin-top:14px;color:#ffc2a8}
 <input id="code" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX"><button>Spiel öffnen</button><p id="meld" role="alert"></p></form>
 <script>
 (()=>{
-const INFO={version:'2026.12.19-b31689',salz:'50de2a3bf4ec3f40a611c13ede26fe74',runden:600000},MERK='owml-zugang',$=i=>document.getElementById(i);
+const INFO={version:'2026.12.19-585727',salz:'50de2a3bf4ec3f40a611c13ede26fe74',runden:600000},MERK='owml-zugang',$=i=>document.getElementById(i);
 const bytes=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16))),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const merken=v=>{try{v===undefined?0:localStorage.setItem(MERK,v)}catch(e){}},gemerkt=()=>{try{return localStorage.getItem(MERK)}catch(e){return null}};
 let paket=null,offen=false;
@@ -47,24 +47,23 @@ const oeffnen=async s=>{const b=await laden(),k=bytes(s);
  if(!await crypto.subtle.verify('HMAC',m,b.slice(0,32),b.slice(32)))return false;
  const a=await crypto.subtle.importKey('raw',k.slice(0,32),'AES-CBC',false,['decrypt']);
  const t=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-CBC',iv:b.slice(32,48)},a,b.slice(48)));
- merken(s);offen=true;if(location.hash)history.replaceState(null,'',location.pathname+location.search);document.open();document.write(t);document.close();return true};
+ merken(s);offen=true;document.open();document.write(t);document.close();return true};
 const rein=c=>c.toUpperCase().replace(/[^A-Z0-9]/g,'');
 const zeigen=t=>{$('tor').style.visibility='visible';$('meld').textContent=t||''};
 const NETZ='Das Spiel konnte nicht geladen werden. Prüfe die Internetverbindung und versuche es noch einmal.';
 /* Liegt hier noch eine ältere Version, gilt ein neuer Code erst nach deren Update */
 const auffrischen=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(!r)return;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!offen)location.reload()});await r.update()}catch(e){}};
-/* Einladungslink angetippt, während die Codeseite schon offen ist */
-addEventListener('hashchange',()=>{if(!offen)location.reload()});
 $('tor').addEventListener('submit',async e=>{e.preventDefault();const c=rein($('code').value),k=$('tor').querySelector('button');if(!c)return zeigen('Bitte gib den Code ein.');
  k.disabled=true;k.textContent='Wird geöffnet …';zeigen();let t='';
  try{if(await oeffnen(await ableiten(c)))return;t='Dieser Code stimmt nicht. Schau noch einmal in deine Einladung.'}catch(x){t=NETZ}
  k.disabled=false;k.textContent='Spiel öffnen';zeigen(t)});
 (async()=>{
  if(!window.crypto||!crypto.subtle)return zeigen('Dieser Browser kann das Spiel nicht öffnen. Bitte aktualisiere ihn.');
- const l=/^#code=(.+)$/.exec(location.hash);let t='';
+ let t='';
+ /* Der Code gehört nie in die Adresse: Anhängsel aus alten Links werden entfernt und nicht benutzt */
+ if(location.hash)history.replaceState(null,'',location.pathname+location.search);
  try{const alt=gemerkt();if(alt&&/^[0-9a-f]{128}$/.test(alt)&&await oeffnen(alt))return;
-  if(l){if(await oeffnen(await ableiten(rein(decodeURIComponent(l[1])))))return;t='Der Code aus dem Link stimmt nicht mehr. Frag nach einem neuen.'}
-  else if(alt)t='Es gibt einen neuen Einladungscode. Dein Spielstand ist noch da.'}catch(e){t=NETZ}
+  if(alt)t='Es gibt einen neuen Einladungscode. Dein Spielstand ist noch da.'}catch(e){t=NETZ}
  zeigen(t);auffrischen()})();
 })();
 </script>
