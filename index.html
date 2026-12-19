@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Open World Motorcycle Life</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Motorradleben im Sauerland: ein 3D-Open-World-Spiel.">
+<meta name="theme-color" content="#14161c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Motorcycle Life">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box;margin:0}
+html{height:100%;background:#14161c}
+body{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;color:#f4f1ea;font:17px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+form{width:100%;max-width:360px;visibility:hidden}
+h1{font-size:28px;line-height:1.15;margin-bottom:10px}
+label{display:block;color:#b9b4c6;margin-bottom:18px}
+input,button{display:block;width:100%;height:52px;border-radius:10px;font:600 18px system-ui,sans-serif;text-align:center}
+input{border:1px solid #6b6878;background:#0e0d14;color:#f4f1ea;letter-spacing:.08em;text-transform:uppercase}
+input:focus-visible,button:focus-visible{outline:3px solid #a9dcec;outline-offset:2px}
+button{margin-top:12px;border:0;background:#a9dcec;color:#14161c}
+button:disabled{opacity:.6}
+p{min-height:50px;margin-top:14px;color:#ffc2a8}
+</style>
+</head>
+<body>
+<form id="tor" autocomplete="off"><h1>Motorcycle Life</h1><label for="code">Gib deinen Einladungscode ein. Dieses Gerät merkt ihn sich.</label>
+<input id="code" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX"><button>Spiel öffnen</button><p id="meld" role="alert"></p></form>
+<script>
+(()=>{
+const INFO={version:'2026.12.19-b31689',salz:'50de2a3bf4ec3f40a611c13ede26fe74',runden:600000},MERK='owml-zugang',$=i=>document.getElementById(i);
+const bytes=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16))),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const merken=v=>{try{v===undefined?0:localStorage.setItem(MERK,v)}catch(e){}},gemerkt=()=>{try{return localStorage.getItem(MERK)}catch(e){return null}};
+let paket=null,offen=false;
+const laden=async()=>{if(paket)return paket;const r=await fetch('spiel.bin?v='+INFO.version);if(!r.ok)throw new Error('netz');return paket=new Uint8Array(await r.arrayBuffer())};
+/* Aus dem Code werden 64 Byte: 32 zum Entschlüsseln, 32 zum Prüfen */
+const ableiten=async c=>hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:bytes(INFO.salz),iterations:INFO.runden},await crypto.subtle.importKey('raw',new TextEncoder().encode(c),'PBKDF2',false,['deriveBits']),512));
+/* Aufbau von spiel.bin: 32 Byte Prüfsumme, 16 Byte Startwert, verschlüsseltes Spiel */
+const oeffnen=async s=>{const b=await laden(),k=bytes(s);
+ const m=await crypto.subtle.importKey('raw',k.slice(32),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+ if(!await crypto.subtle.verify('HMAC',m,b.slice(0,32),b.slice(32)))return false;
+ const a=await crypto.subtle.importKey('raw',k.slice(0,32),'AES-CBC',false,['decrypt']);
+ const t=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-CBC',iv:b.slice(32,48)},a,b.slice(48)));
+ merken(s);offen=true;if(location.hash)history.replaceState(null,'',location.pathname+location.search);document.open();document.write(t);document.close();return true};
+const rein=c=>c.toUpperCase().replace(/[^A-Z0-9]/g,'');
+const zeigen=t=>{$('tor').style.visibility='visible';$('meld').textContent=t||''};
+const NETZ='Das Spiel konnte nicht geladen werden. Prüfe die Internetverbindung und versuche es noch einmal.';
+/* Liegt hier noch eine ältere Version, gilt ein neuer Code erst nach deren Update */
+const auffrischen=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(!r)return;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!offen)location.reload()});await r.update()}catch(e){}};
+/* Einladungslink angetippt, während die Codeseite schon offen ist */
+addEventListener('hashchange',()=>{if(!offen)location.reload()});
+$('tor').addEventListener('submit',async e=>{e.preventDefault();const c=rein($('code').value),k=$('tor').querySelector('button');if(!c)return zeigen('Bitte gib den Code ein.');
+ k.disabled=true;k.textContent='Wird geöffnet …';zeigen();let t='';
+ try{if(await oeffnen(await ableiten(c)))return;t='Dieser Code stimmt nicht. Schau noch einmal in deine Einladung.'}catch(x){t=NETZ}
+ k.disabled=false;k.textContent='Spiel öffnen';zeigen(t)});
+(async()=>{
+ if(!window.crypto||!crypto.subtle)return zeigen('Dieser Browser kann das Spiel nicht öffnen. Bitte aktualisiere ihn.');
+ const l=/^#code=(.+)$/.exec(location.hash);let t='';
+ try{const alt=gemerkt();if(alt&&/^[0-9a-f]{128}$/.test(alt)&&await oeffnen(alt))return;
+  if(l){if(await oeffnen(await ableiten(rein(decodeURIComponent(l[1])))))return;t='Der Code aus dem Link stimmt nicht mehr. Frag nach einem neuen.'}
+  else if(alt)t='Es gibt einen neuen Einladungscode. Dein Spielstand ist noch da.'}catch(e){t=NETZ}
+ zeigen(t);auffrischen()})();
+})();
+</script>
+</body>
+</html>
