@@ -34,7 +34,7 @@ p{min-height:50px;margin-top:14px;color:#ffc2a8}
 <input id="code" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX"><button>Spiel öffnen</button><p id="meld" role="alert"></p></form>
 <script>
 (()=>{
-const INFO={version:'2026.12.19-585727',salz:'50de2a3bf4ec3f40a611c13ede26fe74',runden:600000},MERK='owml-zugang',$=i=>document.getElementById(i);
+const INFO={version:'2026.12.20-e29796',salz:'50de2a3bf4ec3f40a611c13ede26fe74',runden:600000},MERK='owml-zugang',$=i=>document.getElementById(i);
 const bytes=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16))),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const merken=v=>{try{v===undefined?0:localStorage.setItem(MERK,v)}catch(e){}},gemerkt=()=>{try{return localStorage.getItem(MERK)}catch(e){return null}};
 let paket=null,offen=false;
